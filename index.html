@@ -3,7 +3,7 @@
 <title>旅手帳</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-:root{color-scheme:light;--paper:#f5f1e8;--card:#fcfaf5;--ink:#3f3835;--sub:#6f6460;--grid:#ddd3c8;--ai:#53697a;--tape:#a9b8c4cc;--hanko:#35302e}
+:root{color-scheme:light;--paper:#f7cacb;--card:#ffffffc7;--ink:#111;--sub:#222;--grid:#ffffff;--ai:#111;--tape:#92a8d1;--hanko:#1c1c1c}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper) radial-gradient(var(--grid) 1px,transparent 1.2px) 0 0/20px 20px;color:var(--ink);font:16px/1.6 "Hiragino Maru Gothic ProN","Noto Sans TC",sans-serif;padding:env(safe-area-inset-top) 14px 90px}
 main{max-width:620px;margin:auto}
@@ -31,9 +31,31 @@ body{background:radial-gradient(ellipse 70% 30% at 100% 0,color-mix(in srgb,var(
 h2{display:block;background:none;transform:none;padding:0;font:600 18px "Hiragino Mincho ProN","Songti TC",serif;letter-spacing:.15em}
 h2::after{content:"";display:block;width:130px;height:12px;background:var(--hanko);opacity:.6;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 16' preserveAspectRatio='none'%3E%3Cfilter id='f' x='-10%25' y='-80%25' width='120%25' height='260%25'%3E%3CfeTurbulence baseFrequency='.05 .4' numOctaves='3'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='9'/%3E%3C/filter%3E%3Cpath filter='url(%23f)' d='M3 9Q70 3 197 7Q120 10 4 13Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 16' preserveAspectRatio='none'%3E%3Cfilter id='f' x='-10%25' y='-80%25' width='120%25' height='260%25'%3E%3CfeTurbulence baseFrequency='.05 .4' numOctaves='3'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='9'/%3E%3C/filter%3E%3Cpath filter='url(%23f)' d='M3 9Q70 3 197 7Q120 10 4 13Z'/%3E%3C/svg%3E") center/100% 100% no-repeat}
 .card{border:0;border-bottom:1px solid var(--grid);border-radius:2px}
+.pic{display:block;width:100%;border:0;padding:0;margin-top:6px;background:none}.pic img{display:block;width:100%;max-height:220px;object-fit:contain}
+#zoom{padding:6px}#zoom img{display:block;width:100%}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 8px;align-items:start}
+body{background:transparent;min-height:100vh}
+html{background:#f7cacb}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:
+radial-gradient(ellipse 80% 35% at 5% 45%,#f7cacbcc,transparent 70%),
+radial-gradient(ellipse 70% 30% at 95% 65%,#92a8d199,transparent 70%),
+radial-gradient(ellipse 90% 18% at 60% 82%,#ffffffaa,transparent 70%),
+linear-gradient(180deg,#92a8d1 0%,#bcc4e2 30%,#e4d3e4 60%,#f7cacb 100%)}
+nav,dialog{background:#fdf8f9}
+button.on{background:#92a8d1;color:#111;border-color:#92a8d1}
+.wide{grid-column:1/-1}.grid .card{min-width:0}.grid button,.grid a.btn{padding:3px 8px}
+.tape{position:relative;margin-top:16px}.tape::before{content:"";position:absolute;top:-9px;left:28%;width:44%;height:18px;background:#92a8d199;transform:rotate(-3deg)}
+.deco{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
+.st{display:inline-block;font-size:26px;padding:0 3px;border-radius:45% 55% 50% 50%;filter:saturate(.45) contrast(.9) drop-shadow(0 0 1px #0006);background:radial-gradient(circle,#f7cacbcc,#92a8d155 55%,transparent 75%)}
+.my{width:64px;height:64px;object-fit:contain}
+.seal{width:44px;height:44px;display:grid;place-items:center;font:700 20px "Kaiti TC","Hiragino Mincho ProN",serif;transform:rotate(-7deg);border:3px solid #222;border-radius:48% 52% 45% 55%;box-shadow:0 0 3px #0008,inset 0 0 4px #0006}
+.picks{display:flex;flex-wrap:wrap;gap:4px 10px;margin-bottom:8px}.picks label{margin:0;display:flex;align-items:center;gap:3px}
+input[type=checkbox],input[type=radio]{display:inline;width:auto;margin:0}
+dialog{max-height:85vh}
 </style></head><body><main>
 <h1>旅手帳</h1><div class="sub" id="count"></div><div id="view"></div>
 </main><nav id="nav"></nav>
+<dialog id="zoom" onclick="this.close()"></dialog>
 <dialog id="dlg"><form method="dialog" id="form"></form></dialog>
 <script>
 const chk=t=>({title:t,done:false});
@@ -45,8 +67,7 @@ shop:{title:'品名',store:'店家',budget:'預算（日圓）'},
 doc:{title:'名稱',dates:'日期',code:'預訂編號',link:'雲端檔案或預訂連結',place:'地圖地點'}};
 const tabs={flight:'航班',prep:'準備',plan:'行程',cost:'花費',shop:'購物',doc:'文件'};
 const KEY='kyushu-techo';
-let data=init,broken=false;
-try{const s=localStorage.getItem(KEY);if(s)data=JSON.parse(s)}catch(e){broken=true}
+let data=init,broken=false,db=null;
 let tab='plan',day='';
 const md=d=>(d.getMonth()+1)+'/'+d.getDate();
 const at=v=>new Date(v+'T00:00');
@@ -54,7 +75,22 @@ function getDays(){const t=data.trip||{},o=[];if(t.start&&t.end)for(let d=at(t.s
 data.plan.forEach(p=>{if(p.day&&!o.includes(p.day))o.push(p.day)});return o}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function save(){if(!broken)try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('儲存失敗，請匯出備份')}}
+function save(){if(broken)return;const fail=()=>alert('儲存失敗，請匯出備份');
+ try{if(db){const t=db.transaction('s','readwrite');t.objectStore('s').put(data,KEY);t.onabort=fail}else localStorage.setItem(KEY,JSON.stringify(data))}catch(e){fail()}}
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function load(){
+ try{const r=indexedDB.open('techo',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');db=await req(r)}catch(e){db=null}
+ try{let v=db&&await req(db.transaction('s').objectStore('s').get(KEY));if(!v){const o=localStorage.getItem(KEY);if(o)v=JSON.parse(o)}if(v)data=v}catch(e){broken=true}
+ render()}
+const SEALS=['','食','遊','泊','買','移','湯','景','済'];
+const STICK=['✈️','🚆','🚋','🚌','⛴️','🚕','🍜','🍙','🍡','🍦','🍵','🍰','🏯','⛩️','🏮','🌉','🎡','🌷','🌃','🧳','📷','♨️','🛟','🛍️','🏠','🌸','🌺','❄️','☁️','🌙'];
+const isImg=v=>/^data:image\//.test(v);
+function deco(x){return `<div class="deco">${x.seal?`<span class="seal">${esc(x.seal)}</span>`:''}${(x.st||[]).map(e=>`<span class="st">${esc(e)}</span>`).join('')}${isImg(x.my)?`<img class="my" src="${esc(x.my)}" alt="">`:''}</div>`}
+function extras(x){return `<label>圖片／截圖<input type="file" id="img" accept="image/*"></label>${x.img?'<label><input type="checkbox" id="noimg"> 移除圖片</label>':''}`+(tab!='plan'?'':
+ `<div>水墨印章</div><div class="picks">${SEALS.map(v=>`<label><input type="radio" name="seal" value="${v}" ${(x.seal||'')==v?'checked':''}>${v||'無'}</label>`).join('')}</div>
+ <div>淡彩貼紙</div><div class="picks">${STICK.map(v=>`<label><input type="checkbox" data-st="${v}" ${(x.st||[]).includes(v)?'checked':''}><span class="st">${v}</span></label>`).join('')}</div>
+ <label>自己的貼紙（去背 PNG）<input type="file" id="my" accept="image/*"></label>${x.my?'<label><input type="checkbox" id="nomy"> 移除自訂貼紙</label>':''}
+ <label><input type="checkbox" id="wide" ${x.wide?'checked':''}> 佔一整排</label><label><input type="checkbox" id="tape" ${x.tape?'checked':''}> 貼紙膠帶</label>`)}
 const num=v=>Number(String(v||0).replace(/[^\d.-]/g,''))||0;
 const yen=n=>'¥'+n.toLocaleString()+'（約 NT$'+Math.round(n*data.rate).toLocaleString()+'）';
 const link=(u,t)=>`<a class="btn" target="_blank" rel="noopener" href="${esc(u)}">${t}</a>`;
@@ -67,7 +103,8 @@ function card(x,i){
  if(tab=='shop')body=`${esc(x.store)} ${x.budget?yen(num(x.budget)):''}`;
  if(tab=='doc'){body=`${esc(x.dates)}<br>預訂編號：${esc(x.code||'未填')}`;extra=map(x.place)+(/^https?:/i.test(x.link)?link(x.link,'開啟文件'):'')}
  const ck=tab=='prep'||tab=='shop';
- return `<div class="card ${x.done?'done':''}">${ck?`<button class="stamp" aria-label="完成" data-done="${i}">済</button>`:''}<div class="t">${tab=='plan'&&x.time?`<small>${esc(x.time)}</small> `:''}<b>${esc(x.title)}</b></div><div class="sub">${body}</div><div class="row">${extra}<button data-edit="${i}">修改</button></div></div>`}
+ const pic=/^data:image\//.test(x.img)?`<button class="pic" data-zoom="${i}"><img src="${esc(x.img)}" alt="${esc(x.title)}"></button>`:'';
+ return `<div class="card ${x.done?'done':''} ${tab=='plan'&&x.wide?'wide':''} ${tab=='plan'&&x.tape?'tape':''}">${ck?`<button class="stamp" aria-label="完成" data-done="${i}">済</button>`:''}<div class="t">${tab=='plan'&&x.time?`<small>${esc(x.time)}</small> `:''}<b>${esc(x.title)}</b></div><div class="sub">${body}</div>${pic}${tab=='plan'?deco(x):''}<div class="row">${extra}<button data-edit="${i}">修改</button></div></div>`}
 function sum(k){const o={};data.cost.forEach(c=>o[c[k]||'未分類']=(o[c[k]||'未分類']||0)+num(c.amount));return Object.entries(o).map(([a,n])=>`${esc(a)}　${yen(n)}`).join('<br>')}
 function render(){
  const t=data.trip||{},days=getDays();if(!days.includes(day))day=days[0]||'';
@@ -77,22 +114,31 @@ function render(){
  if(tab=='plan')h+='<div id="days">'+days.map(x=>`<button class="${x==day?'on':''}" data-day="${x}">${x}</button>`).join('')+'</div><div class="row"><button data-trip>旅行日期</button></div>';
  h+=`<h2>${tab=='plan'?day+' 行程':tabs[tab]}</h2>`;
  if(tab=='cost')h+=`<div class="card"><b>合計 ${yen(data.cost.reduce((s,c)=>s+num(c.amount),0))}</b><div class="sub">${sum('cat')}<hr>${sum('day')}</div><div class="row"><button data-rate>匯率 ${data.rate}</button></div></div>`;
- h+=data[tab].map((x,i)=>tab=='plan'&&x.day!=day?'':card(x,i)).join('');
+ if(tab=='shop')h+=`<div class="row"><button data-cols>${data.cols==2?'改成單欄':'改成雙欄'}</button></div>`;
+ h+=`<div class="${tab=='plan'||tab=='shop'&&data.cols==2?'grid':''}">`+data[tab].map((x,i)=>tab=='plan'&&x.day!=day?'':card(x,i)).join('')+'</div>';
  h+='<div class="row"><button data-add>＋ 新增</button></div>';
  if(tab=='doc')h+='<h2>備份</h2><div class="row"><button data-export>匯出備份</button><button data-import>匯入備份</button></div><input type="file" id="file" accept=".json" hidden>';
  $('view').innerHTML=h;
  $('nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button class="${k==tab?'on':''}" data-tab="${k}">${v}</button>`).join('');
  const f=$('file');if(f)f.onchange=async()=>{try{const n=JSON.parse(await f.files[0].text());if(!Object.keys(tabs).every(k=>Array.isArray(n[k])))throw 0;if(confirm('用備份取代目前資料？')){data=n;broken=false;save();render()}}catch(e){alert('這個檔案不是手帳備份')}}}
+async function shrink(f,size,type){const b=await createImageBitmap(f),k=Math.min(1,size/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL(type,.7)}
 function edit(i){
  const x=i<0?(tab=='plan'||tab=='cost'?{day}:{}):data[tab][i];
- $('form').innerHTML=Object.entries(fields[tab]).map(([k,l])=>`<label>${l}<input name="${k}" value="${esc(x[k])}"></label>`).join('')+`<div class="row"><button value="ok">儲存</button><button value="no">取消</button>${i<0?'':'<button value="del">刪除</button>'}</div>`;
+ $('form').innerHTML=Object.entries(fields[tab]).map(([k,l])=>`<label>${l}<input name="${k}" value="${esc(x[k])}"></label>`).join('')+(tab=='shop'||tab=='plan'?extras(x):'')+`<div class="row"><button value="ok">儲存</button><button value="no">取消</button>${i<0?'':'<button value="up">上移</button><button value="down">下移</button><button value="del">刪除</button>'}</div>`;
  const dl=$('dlg');dl.returnValue='';
+ let img=x.img,my=x.my;
+ const pickFile=(id,size,type,set)=>{if($(id))$(id).onchange=async e=>{const ok=$('form').querySelector('[value=ok]');ok.disabled=true;try{set(await shrink(e.target.files[0],size,type))}catch(err){alert('這張圖片讀不了')}ok.disabled=false}};
+ pickFile('my',200,'image/png',v=>my=v);pickFile('img',900,'image/jpeg',v=>img=v);
  dl.onclose=()=>{const r=dl.returnValue;
-  if(r=='ok'){const n={...x,...Object.fromEntries(new FormData($('form')))};i<0?data[tab].push(n):data[tab][i]=n}
+  if(r=='ok'){const n={...x,...Object.fromEntries(new FormData($('form')))};if(tab=='shop'||tab=='plan')n.img=$('noimg')?.checked?'':img;
+  if(tab=='plan'){n.my=$('nomy')?.checked?'':my;n.wide=$('wide').checked;n.tape=$('tape').checked;n.st=[...$('form').querySelectorAll('[data-st]:checked')].map(c=>c.dataset.st)}i<0?data[tab].push(n):data[tab][i]=n}
+  else if(r=='up'||r=='down'){const a=data[tab],step=r=='up'?-1:1;let j=i+step;while(a[j]&&tab=='plan'&&a[j].day!=a[i].day)j+=step;if(a[j])[a[i],a[j]]=[a[j],a[i]]}
   else if(r=='del'&&confirm('確定刪除？'))data[tab].splice(i,1);
   save();render()};
  dl.showModal()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.closest('dialog'))return;const s=b.dataset;
+ if(s.zoom){const d=$('zoom');d.innerHTML=`<img src="${esc(data[tab][s.zoom].img)}" alt="">`;return d.showModal()}
+ if('cols'in s){data.cols=data.cols==2?1:2;save()}
  if(s.tab){tab=s.tab;scrollTo(0,0)}else if(s.day)day=s.day;
  else if(s.done){const x=data[tab][s.done];x.done=!x.done;save()}
  else if(s.edit)return edit(+s.edit);else if('add'in s)return edit(-1);
@@ -102,6 +148,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  else if('export'in s){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='手帳備份.json';a.click();return}
  else if('import'in s)return $('file').click();
  render()});
-render();
+load();
 if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
 </script></body></html>
