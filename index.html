@@ -1,0 +1,108 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>旅手帳</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{color-scheme:light;--paper:#e6d6d1;--card:#fbf8f6;--ink:#3f3835;--sub:#6f6460;--grid:#d6c2bc;--ai:#53697a;--tape:#a9b8c4cc;--hanko:#35302e}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--paper:#2b2423;--card:#383130;--ink:#eee5e1;--sub:#bbaca7;--grid:#4a3f3d;--ai:#a9c0d1;--tape:#5d7180cc;--hanko:#e6ddd8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper) radial-gradient(var(--grid) 1px,transparent 1.2px) 0 0/20px 20px;color:var(--ink);font:16px/1.6 "Hiragino Maru Gothic ProN","Noto Sans TC",sans-serif;padding:env(safe-area-inset-top) 14px 90px}
+main{max-width:620px;margin:auto}
+h1{font:600 26px "Hiragino Mincho ProN","Songti TC",serif;margin:18px 0 0;letter-spacing:.1em}
+h2{display:inline-block;background:var(--tape);padding:2px 22px;transform:rotate(-1.2deg);font-size:17px;margin:20px 0 10px}
+small,.sub{color:var(--sub);font-size:13px}
+.card{background:var(--card);border:1px solid var(--grid);border-left:4px solid var(--ai);border-radius:3px 12px 12px 3px;padding:10px 12px;margin:8px 0;overflow-wrap:anywhere}
+.done .t{text-decoration:line-through;color:var(--sub)}
+button,a.btn{font:inherit;font-size:14px;background:var(--card);color:var(--ai);border:1px solid var(--ai);border-radius:8px;padding:5px 12px;text-decoration:none;cursor:pointer}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.stamp{width:34px;height:34px;border-radius:50%;padding:0;border:2px dashed var(--sub);color:transparent;float:right}
+.done .stamp{border:2px solid var(--hanko);color:var(--hanko);transform:rotate(-12deg)}
+#days{display:flex;gap:6px;overflow-x:auto;padding:4px 0}#days button{white-space:nowrap}
+button.on{background:var(--ai);color:var(--card)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--grid);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;padding:12px 0;font-size:13px}
+dialog{width:min(92vw,420px);background:var(--card);color:var(--ink);border:1px solid var(--ai);border-radius:12px}
+label{display:block;font-size:13px;margin-bottom:8px}
+input{display:block;width:100%;font:inherit;padding:6px;background:var(--paper);color:var(--ink);border:1px solid var(--grid);border-radius:6px}
+.stamp,.done .stamp{position:relative;width:44px;height:44px;border:0;background:none;transform:none;font:700 18px "Kaiti TC","Hiragino Mincho ProN",serif}
+.stamp::before{content:"";position:absolute;inset:0;background:var(--sub);opacity:.35;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cfilter id='f' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeTurbulence baseFrequency='.12' numOctaves='3'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='9'/%3E%3C/filter%3E%3Cg filter='url(%23f)' fill='none' stroke='black' stroke-linecap='round'%3E%3Ccircle cx='30' cy='30' r='22' stroke-width='7' stroke-dasharray='122 16'/%3E%3Ccircle cx='30' cy='30' r='25' stroke-width='3' opacity='.35'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cfilter id='f' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeTurbulence baseFrequency='.12' numOctaves='3'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='9'/%3E%3C/filter%3E%3Cg filter='url(%23f)' fill='none' stroke='black' stroke-linecap='round'%3E%3Ccircle cx='30' cy='30' r='22' stroke-width='7' stroke-dasharray='122 16'/%3E%3Ccircle cx='30' cy='30' r='25' stroke-width='3' opacity='.35'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+.done .stamp{color:var(--hanko);background:radial-gradient(circle,color-mix(in srgb,var(--hanko) 18%,transparent) 30%,transparent 70%)}
+.done .stamp::before{background:var(--hanko);opacity:.85}
+body{background:radial-gradient(ellipse 70% 30% at 100% 0,color-mix(in srgb,var(--ai) 22%,transparent),transparent 70%),var(--paper)}
+h2{display:block;background:none;transform:none;padding:0;font:600 18px "Hiragino Mincho ProN","Songti TC",serif;letter-spacing:.15em}
+h2::after{content:"";display:block;width:130px;height:12px;background:var(--hanko);opacity:.6;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 16' preserveAspectRatio='none'%3E%3Cfilter id='f' x='-10%25' y='-80%25' width='120%25' height='260%25'%3E%3CfeTurbulence baseFrequency='.05 .4' numOctaves='3'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='9'/%3E%3C/filter%3E%3Cpath filter='url(%23f)' d='M3 9Q70 3 197 7Q120 10 4 13Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 16' preserveAspectRatio='none'%3E%3Cfilter id='f' x='-10%25' y='-80%25' width='120%25' height='260%25'%3E%3CfeTurbulence baseFrequency='.05 .4' numOctaves='3'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='9'/%3E%3C/filter%3E%3Cpath filter='url(%23f)' d='M3 9Q70 3 197 7Q120 10 4 13Z'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.card{border:0;border-bottom:1px solid var(--grid);border-radius:2px}
+</style></head><body><main>
+<h1>旅手帳</h1><div class="sub" id="count"></div><div id="view"></div>
+</main><nav id="nav"></nav>
+<dialog id="dlg"><form method="dialog" id="form"></form></dialog>
+<script>
+const chk=t=>({title:t,done:false});
+const init={rate:0.21,trip:{start:'',end:''},flight:[],plan:[],cost:[],shop:[],doc:[],prep:['護照','旅遊平安險','網路 eSIM','常備藥','外幣現金'].map(chk)};
+const fields={flight:{title:'航班',date:'日期',dep:'起飛',arr:'抵達',code:'訂位代號',note:'備註'},prep:{title:'項目'},
+plan:{day:'日期（月/日）',time:'時間',title:'行程',place:'地圖地點',note:'備註／交通'},
+cost:{day:'日期',title:'項目',amount:'金額（日圓）',cat:'類別',pay:'付款方式'},
+shop:{title:'品名',store:'店家',budget:'預算（日圓）'},
+doc:{title:'名稱',dates:'日期',code:'預訂編號',link:'雲端檔案或預訂連結',place:'地圖地點'}};
+const tabs={flight:'航班',prep:'準備',plan:'行程',cost:'花費',shop:'購物',doc:'文件'};
+const KEY='kyushu-techo';
+let data=init,broken=false;
+try{const s=localStorage.getItem(KEY);if(s)data=JSON.parse(s)}catch(e){broken=true}
+let tab='plan',day='';
+const md=d=>(d.getMonth()+1)+'/'+d.getDate();
+const at=v=>new Date(v+'T00:00');
+function getDays(){const t=data.trip||{},o=[];if(t.start&&t.end)for(let d=at(t.start);d<=at(t.end)&&o.length<60;d.setDate(d.getDate()+1))o.push(md(d));
+data.plan.forEach(p=>{if(p.day&&!o.includes(p.day))o.push(p.day)});return o}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function save(){if(!broken)try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('儲存失敗，請匯出備份')}}
+const num=v=>Number(String(v||0).replace(/[^\d.-]/g,''))||0;
+const yen=n=>'¥'+n.toLocaleString()+'（約 NT$'+Math.round(n*data.rate).toLocaleString()+'）';
+const link=(u,t)=>`<a class="btn" target="_blank" rel="noopener" href="${esc(u)}">${t}</a>`;
+const map=p=>p?link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p),'地圖'):'';
+function card(x,i){
+ let body='',extra='';
+ if(tab=='flight'){body=`${esc(x.date)}　${esc(x.dep||'--:--')} → ${esc(x.arr||'--:--')}<br>${esc(x.code)} ${esc(x.note)}`;extra=link('https://www.flightradar24.com/data/flights/'+(x.title.match(/CI\d+/i)?.[0]||'').toLowerCase(),'查即時動態')}
+ if(tab=='plan'){body=esc(x.note);extra=map(x.place)}
+ if(tab=='cost')body=`${esc(x.day)}　${yen(num(x.amount))}<br>${esc(x.cat)} ${esc(x.pay)}`;
+ if(tab=='shop')body=`${esc(x.store)} ${x.budget?yen(num(x.budget)):''}`;
+ if(tab=='doc'){body=`${esc(x.dates)}<br>預訂編號：${esc(x.code||'未填')}`;extra=map(x.place)+(/^https?:/i.test(x.link)?link(x.link,'開啟文件'):'')}
+ const ck=tab=='prep'||tab=='shop';
+ return `<div class="card ${x.done?'done':''}">${ck?`<button class="stamp" aria-label="完成" data-done="${i}">済</button>`:''}<div class="t">${tab=='plan'&&x.time?`<small>${esc(x.time)}</small> `:''}<b>${esc(x.title)}</b></div><div class="sub">${body}</div><div class="row">${extra}<button data-edit="${i}">修改</button></div></div>`}
+function sum(k){const o={};data.cost.forEach(c=>o[c[k]||'未分類']=(o[c[k]||'未分類']||0)+num(c.amount));return Object.entries(o).map(([a,n])=>`${esc(a)}　${yen(n)}`).join('<br>')}
+function render(){
+ const t=data.trip||{},days=getDays();if(!days.includes(day))day=days[0]||'';
+ const d=t.start?Math.ceil((at(t.start)-new Date())/864e5):0;
+ $('count').textContent=t.start?t.start+' – '+t.end+(d>0?`　出發倒數 ${d} 天`:''):'';
+ let h=broken?'<p>讀不到舊資料，本次修改不會儲存。</p>':'';
+ if(tab=='plan')h+='<div id="days">'+days.map(x=>`<button class="${x==day?'on':''}" data-day="${x}">${x}</button>`).join('')+'</div><div class="row"><button data-trip>旅行日期</button></div>';
+ h+=`<h2>${tab=='plan'?day+' 行程':tabs[tab]}</h2>`;
+ if(tab=='cost')h+=`<div class="card"><b>合計 ${yen(data.cost.reduce((s,c)=>s+num(c.amount),0))}</b><div class="sub">${sum('cat')}<hr>${sum('day')}</div><div class="row"><button data-rate>匯率 ${data.rate}</button></div></div>`;
+ h+=data[tab].map((x,i)=>tab=='plan'&&x.day!=day?'':card(x,i)).join('');
+ h+='<div class="row"><button data-add>＋ 新增</button></div>';
+ if(tab=='doc')h+='<h2>備份</h2><div class="row"><button data-export>匯出備份</button><button data-import>匯入備份</button></div><input type="file" id="file" accept=".json" hidden>';
+ $('view').innerHTML=h;
+ $('nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button class="${k==tab?'on':''}" data-tab="${k}">${v}</button>`).join('');
+ const f=$('file');if(f)f.onchange=async()=>{try{const n=JSON.parse(await f.files[0].text());if(!Object.keys(tabs).every(k=>Array.isArray(n[k])))throw 0;if(confirm('用備份取代目前資料？')){data=n;broken=false;save();render()}}catch(e){alert('這個檔案不是手帳備份')}}}
+function edit(i){
+ const x=i<0?(tab=='plan'||tab=='cost'?{day}:{}):data[tab][i];
+ $('form').innerHTML=Object.entries(fields[tab]).map(([k,l])=>`<label>${l}<input name="${k}" value="${esc(x[k])}"></label>`).join('')+`<div class="row"><button value="ok">儲存</button><button value="no">取消</button>${i<0?'':'<button value="del">刪除</button>'}</div>`;
+ const dl=$('dlg');dl.returnValue='';
+ dl.onclose=()=>{const r=dl.returnValue;
+  if(r=='ok'){const n={...x,...Object.fromEntries(new FormData($('form')))};i<0?data[tab].push(n):data[tab][i]=n}
+  else if(r=='del'&&confirm('確定刪除？'))data[tab].splice(i,1);
+  save();render()};
+ dl.showModal()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.closest('dialog'))return;const s=b.dataset;
+ if(s.tab){tab=s.tab;scrollTo(0,0)}else if(s.day)day=s.day;
+ else if(s.done){const x=data[tab][s.done];x.done=!x.done;save()}
+ else if(s.edit)return edit(+s.edit);else if('add'in s)return edit(-1);
+ else if('trip'in s){const a=prompt('出發日（例 2030-04-01）',data.trip?.start||''),z=a&&prompt('回程日',data.trip?.end||'');
+  if(a&&z&&at(a)<=at(z)){data.trip={start:a,end:z};save()}else if(a)alert('日期格式不對')}
+ else if('rate'in s){const r=+prompt('1 日圓 = ? 台幣',data.rate);if(r>0){data.rate=r;save()}}
+ else if('export'in s){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='手帳備份.json';a.click();return}
+ else if('import'in s)return $('file').click();
+ render()});
+render();
+if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
+</script></body></html>
