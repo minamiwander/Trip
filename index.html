@@ -72,11 +72,14 @@ input{background:#fff;border-color:#d4b572}
 .stamp{border-radius:50%}
 .tape::before{background:#ea998ecc}
 .st{background:radial-gradient(circle,#ea998e88,#afd2bd88 55%,transparent 75%)}
-h1{width:min(100%,340px);margin:38px auto 0;padding:18px 10px;border-radius:14px;font-size:28px;cursor:pointer;box-shadow:inset 0 0 0 4px #ea998e,inset 0 0 0 6px #fffaf0}
-h1::before,h1::after{content:"";position:absolute;top:-28px;width:3px;height:24px;background:#273e49}
-h1::before{left:18%}h1::after{right:18%}
+#sign{display:block;width:min(100%,360px);margin:18px auto 0;cursor:pointer}
 </style></head><body><main>
-<h1 id="sign" title="點一下改招牌">旅手帳</h1><div class="sub" id="count"></div><div id="view"></div>
+<svg id="sign" viewBox="0 0 340 205" role="button" aria-label="點一下改招牌文字"><path d="M40 200V128C40 70 95 45 170 45S300 70 300 128V200" fill="none" stroke="#d4b572" stroke-width="60"/><path d="M40 200V128C40 70 95 45 170 45S300 70 300 128V200" fill="none" stroke="#273e49" stroke-width="54"/><path d="M40 200V128C40 70 95 45 170 45S300 70 300 128V200" fill="none" stroke="#d4b572" stroke-width="46"/><path d="M40 200V128C40 70 95 45 170 45S300 70 300 128V200" fill="none" stroke="#ea998e" stroke-width="42"/>
+<path d="M63 75Q110 60 165 66Q130 85 100 120Q85 160 63 200ZM277 75Q230 60 175 66Q210 85 240 120Q255 160 277 200Z" fill="#273e49"/>
+<path d="M63 148h26M251 148h26" stroke="#d4b572" stroke-width="5"/>
+<path id="arc" d="M40 132C40 70 95 45 170 45S300 70 300 132" fill="none"/>
+<text text-anchor="middle" fill="#273e49" font-weight="700" letter-spacing="3"><textPath id="signtext" href="#arc" startOffset="50%" dy="9"></textPath></text>
+<g fill="#d4b572"><circle cx="40" cy="175" r="5"/><circle cx="300" cy="175" r="5"/></g></svg><div class="sub" id="count"></div><div id="view"></div>
 </main><nav id="nav"></nav>
 <dialog id="zoom" onclick="this.close()"></dialog>
 <dialog id="dlg"><form method="dialog" id="form"></form></dialog>
@@ -139,7 +142,9 @@ function render(){
  const t=data.trip||{},days=getDays();if(!days.includes(day))day=days[0]||'';
  const d=t.start?Math.ceil((at(t.start)-new Date())/864e5):0;
  $('count').textContent=t.start?t.start+' – '+t.end+(d>0?`　出發倒數 ${d} 天`:''):'';
- $('sign').textContent=data.sign||'旅手帳';
+ const sg=data.sign||'點我填字';$('signtext').textContent=sg;
+ $('signtext').parentNode.style.fontSize=Math.min(28,250/[...sg].length)+'px';
+ $('signtext').setAttribute('dy','0.35em');
  let h=broken?'<p>讀不到舊資料，本次修改不會儲存。</p>':'';
  if(tab=='plan')h+='<div id="days">'+days.map(x=>`<button class="${x==day?'on':''}" data-day="${x}">${x}</button>`).join('')+'</div><div class="row"><button data-trip>旅行日期</button></div>';
  h+=`<h2>${tab=='plan'?day+' 行程':tabs[tab]}</h2>`;
