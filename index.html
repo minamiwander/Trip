@@ -52,6 +52,27 @@ button.on{background:#92a8d1;color:#111;border-color:#92a8d1}
 .picks{display:flex;flex-wrap:wrap;gap:4px 10px;margin-bottom:8px}.picks label{margin:0;display:flex;align-items:center;gap:3px}
 input[type=checkbox],input[type=radio]{display:inline;width:auto;margin:0}
 dialog{max-height:85vh}
+/* 大正浪漫 */
+:root{--paper:#f6efe0;--card:#fffaf0;--ink:#273e49;--sub:#44565e;--grid:#d4b572;--ai:#273e49;--hanko:#273e49}
+html{background:#f6efe0}
+body{color:var(--ink);font-family:"Hiragino Mincho ProN","Songti TC",serif}
+body::before{background:linear-gradient(45deg,transparent 49%,#d4b57255 50%,transparent 51%) 0 0/34px 34px,linear-gradient(-45deg,transparent 49%,#d4b57255 50%,transparent 51%) 0 0/34px 34px,#f6efe0}
+h1{position:relative;text-align:center;background:#ea998e;color:#273e49;border:5px solid #273e49;outline:2px solid #d4b572;border-radius:90px 90px 10px 10px;padding:24px 8px 10px;margin-top:20px}
+h1::before{content:"";display:block;width:52px;height:52px;margin:-10px auto 0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60' fill='%23273e49'%3E%3Cpath d='M17 8l7 8h9l7-8 1 16q-2 8-9 9q10 6 11 22H14q0-14 10-22q-8-2-8-10z'/%3E%3Cpath d='M44 55q14 0 10-18' fill='none' stroke='%23273e49' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='23' r='2' fill='%23d4b572'/%3E%3Ccircle cx='33' cy='23' r='2' fill='%23d4b572'/%3E%3C/svg%3E") center/contain no-repeat}
+#count{text-align:center;margin-top:8px}
+h2{display:table;margin:20px auto 10px;background:#273e49;color:#fffaf0;padding:4px 30px;border-radius:40px;border:2px solid #d4b572}
+h2::after{display:none}
+.card{background:#fffaf0;border:2px solid #273e49;border-radius:14px;box-shadow:inset 0 0 0 3px #fffaf0,inset 0 0 0 4px #d4b572;padding:14px}
+button,a.btn{background:#afd2bd;color:#273e49;border:1.5px solid #273e49;border-radius:30px}
+button.on{background:#ea998e;color:#273e49;border-color:#273e49}
+nav{background:#273e49;border-top:3px solid #d4b572}
+nav button{background:none;border:0;border-radius:0;color:#fffaf0}
+nav button.on{background:#ea998e;color:#273e49}
+dialog{background:#fffaf0;border:3px solid #273e49;outline:2px solid #d4b572}
+input{background:#fff;border-color:#d4b572}
+.stamp{border-radius:50%}
+.tape::before{background:#ea998ecc}
+.st{background:radial-gradient(circle,#ea998e88,#afd2bd88 55%,transparent 75%)}
 </style></head><body><main>
 <h1>旅手帳</h1><div class="sub" id="count"></div><div id="view"></div>
 </main><nav id="nav"></nav>
@@ -62,7 +83,7 @@ const chk=t=>({title:t,done:false});
 const init={rate:0.21,trip:{start:'',end:''},flight:[],plan:[],cost:[],shop:[],doc:[],prep:['護照','旅遊平安險','網路 eSIM','常備藥','外幣現金'].map(chk)};
 const fields={flight:{title:'航班',date:'日期',dep:'起飛',arr:'抵達',code:'訂位代號',note:'備註'},prep:{title:'項目'},
 plan:{day:'日期（月/日）',time:'時間',title:'行程',place:'地圖地點',note:'備註／交通'},
-cost:{day:'日期',title:'項目',amount:'金額（日圓）',cat:'類別',pay:'付款方式'},
+cost:{day:'日期',title:'項目',amount:'金額（日圓）',cat:'類別',pay:'付款方式',rate:'匯率（可改成帳單匯率）'},
 shop:{title:'品名',store:'店家',budget:'預算（日圓）'},
 doc:{title:'名稱',dates:'日期',code:'預訂編號',link:'雲端檔案或預訂連結',place:'地圖地點'}};
 const tabs={flight:'航班',prep:'準備',plan:'行程',cost:'花費',shop:'購物',doc:'文件'};
@@ -81,7 +102,7 @@ const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no
 async function load(){
  try{const r=indexedDB.open('techo',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');db=await req(r)}catch(e){db=null}
  try{let v=db&&await req(db.transaction('s').objectStore('s').get(KEY));if(!v){const o=localStorage.getItem(KEY);if(o)v=JSON.parse(o)}if(v)data=v}catch(e){broken=true}
- render()}
+ render();fetchRate()}
 const SEALS=['','食','遊','泊','買','移','湯','景','済'];
 const STICK=['✈️','🚆','🚋','🚌','⛴️','🚕','🍜','🍙','🍡','🍦','🍵','🍰','🏯','⛩️','🏮','🌉','🎡','🌷','🌃','🧳','📷','♨️','🛟','🛍️','🏠','🌸','🌺','❄️','☁️','🌙'];
 const isImg=v=>/^data:image\//.test(v);
@@ -90,22 +111,28 @@ function extras(x){return `<label>圖片／截圖<input type="file" id="img" acc
  `<div>水墨印章</div><div class="picks">${SEALS.map(v=>`<label><input type="radio" name="seal" value="${v}" ${(x.seal||'')==v?'checked':''}>${v||'無'}</label>`).join('')}</div>
  <div>淡彩貼紙</div><div class="picks">${STICK.map(v=>`<label><input type="checkbox" data-st="${v}" ${(x.st||[]).includes(v)?'checked':''}><span class="st">${v}</span></label>`).join('')}</div>
  <label>自己的貼紙（去背 PNG）<input type="file" id="my" accept="image/*"></label>${x.my?'<label><input type="checkbox" id="nomy"> 移除自訂貼紙</label>':''}
- <label><input type="checkbox" id="wide" ${x.wide?'checked':''}> 佔一整排</label><label><input type="checkbox" id="tape" ${x.tape?'checked':''}> 貼紙膠帶</label>`)}
+<label><input type="checkbox" id="tape" ${x.tape?'checked':''}> 貼紙膠帶</label>`)}
 const num=v=>Number(String(v||0).replace(/[^\d.-]/g,''))||0;
-const yen=n=>'¥'+n.toLocaleString()+'（約 NT$'+Math.round(n*data.rate).toLocaleString()+'）';
+const yen=(n,t=n*data.rate)=>'¥'+n.toLocaleString()+'（約 NT$'+Math.round(t).toLocaleString()+'）';
+const rateOf=c=>num(c.rate)||data.rate;
+const total=list=>yen(list.reduce((a,c)=>a+num(c.amount),0),list.reduce((a,c)=>a+num(c.amount)*rateOf(c),0));
+async function fetchRate(){if(data.manual||broken)return;
+ try{const j=await(await fetch('https://open.er-api.com/v6/latest/JPY')).json(),r=j.rates?.TWD;if(!(r>0))return;
+  data.rate=+r.toFixed(4);data.rateDate=new Date().toLocaleDateString('zh-TW');
+  data.cost.forEach(c=>{if(!num(c.rate))c.rate=data.rate});save();render()}catch(e){}}
 const link=(u,t)=>`<a class="btn" target="_blank" rel="noopener" href="${esc(u)}">${t}</a>`;
 const map=p=>p?link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p),'地圖'):'';
 function card(x,i){
  let body='',extra='';
  if(tab=='flight'){body=`${esc(x.date)}　${esc(x.dep||'--:--')} → ${esc(x.arr||'--:--')}<br>${esc(x.code)} ${esc(x.note)}`;extra=link('https://www.flightradar24.com/data/flights/'+(x.title.match(/CI\d+/i)?.[0]||'').toLowerCase(),'查即時動態')}
  if(tab=='plan'){body=esc(x.note);extra=map(x.place)}
- if(tab=='cost')body=`${esc(x.day)}　${yen(num(x.amount))}<br>${esc(x.cat)} ${esc(x.pay)}`;
+ if(tab=='cost')body=`${esc(x.day)}　${yen(num(x.amount),num(x.amount)*rateOf(x))}　<small>匯率 ${rateOf(x)}</small><br>${esc(x.cat)} ${esc(x.pay)}`;
  if(tab=='shop')body=`${esc(x.store)} ${x.budget?yen(num(x.budget)):''}`;
  if(tab=='doc'){body=`${esc(x.dates)}<br>預訂編號：${esc(x.code||'未填')}`;extra=map(x.place)+(/^https?:/i.test(x.link)?link(x.link,'開啟文件'):'')}
  const ck=tab=='prep'||tab=='shop';
  const pic=/^data:image\//.test(x.img)?`<button class="pic" data-zoom="${i}"><img src="${esc(x.img)}" alt="${esc(x.title)}"></button>`:'';
  return `<div class="card ${x.done?'done':''} ${tab=='plan'&&x.wide?'wide':''} ${tab=='plan'&&x.tape?'tape':''}">${ck?`<button class="stamp" aria-label="完成" data-done="${i}">済</button>`:''}<div class="t">${tab=='plan'&&x.time?`<small>${esc(x.time)}</small> `:''}<b>${esc(x.title)}</b></div><div class="sub">${body}</div>${pic}${tab=='plan'?deco(x):''}<div class="row">${extra}<button data-edit="${i}">修改</button></div></div>`}
-function sum(k){const o={};data.cost.forEach(c=>o[c[k]||'未分類']=(o[c[k]||'未分類']||0)+num(c.amount));return Object.entries(o).map(([a,n])=>`${esc(a)}　${yen(n)}`).join('<br>')}
+function sum(k){const o={};data.cost.forEach(c=>(o[c[k]||'未分類']??=[]).push(c));return Object.entries(o).map(([a,l])=>`${esc(a)}　${total(l)}`).join('<br>')}
 function render(){
  const t=data.trip||{},days=getDays();if(!days.includes(day))day=days[0]||'';
  const d=t.start?Math.ceil((at(t.start)-new Date())/864e5):0;
@@ -113,9 +140,9 @@ function render(){
  let h=broken?'<p>讀不到舊資料，本次修改不會儲存。</p>':'';
  if(tab=='plan')h+='<div id="days">'+days.map(x=>`<button class="${x==day?'on':''}" data-day="${x}">${x}</button>`).join('')+'</div><div class="row"><button data-trip>旅行日期</button></div>';
  h+=`<h2>${tab=='plan'?day+' 行程':tabs[tab]}</h2>`;
- if(tab=='cost')h+=`<div class="card"><b>合計 ${yen(data.cost.reduce((s,c)=>s+num(c.amount),0))}</b><div class="sub">${sum('cat')}<hr>${sum('day')}</div><div class="row"><button data-rate>匯率 ${data.rate}</button></div></div>`;
+ if(tab=='cost')h+=`<div class="card"><b>合計 ${total(data.cost)}</b><div class="sub">${sum('cat')}<hr>${sum('day')}</div><div class="row"><button data-rate>匯率 ${data.rate}</button></div><small>${data.manual?'手動匯率':data.rateDate?'自動更新於 '+data.rateDate:'尚未連線更新'}　<a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></small></div>`;
  if(tab=='shop')h+=`<div class="row"><button data-cols>${data.cols==2?'改成單欄':'改成雙欄'}</button></div>`;
- h+=`<div class="${tab=='plan'||tab=='shop'&&data.cols==2?'grid':''}">`+data[tab].map((x,i)=>tab=='plan'&&x.day!=day?'':card(x,i)).join('')+'</div>';
+ h+=`<div class="${tab=='shop'&&data.cols==2?'grid':''}">`+data[tab].map((x,i)=>tab=='plan'&&x.day!=day?'':card(x,i)).join('')+'</div>';
  h+='<div class="row"><button data-add>＋ 新增</button></div>';
  if(tab=='doc')h+='<h2>備份</h2><div class="row"><button data-export>匯出備份</button><button data-import>匯入備份</button></div><input type="file" id="file" accept=".json" hidden>';
  $('view').innerHTML=h;
@@ -123,15 +150,15 @@ function render(){
  const f=$('file');if(f)f.onchange=async()=>{try{const n=JSON.parse(await f.files[0].text());if(!Object.keys(tabs).every(k=>Array.isArray(n[k])))throw 0;if(confirm('用備份取代目前資料？')){data=n;broken=false;save();render()}}catch(e){alert('這個檔案不是手帳備份')}}}
 async function shrink(f,size,type){const b=await createImageBitmap(f),k=Math.min(1,size/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL(type,.7)}
 function edit(i){
- const x=i<0?(tab=='plan'||tab=='cost'?{day}:{}):data[tab][i];
- $('form').innerHTML=Object.entries(fields[tab]).map(([k,l])=>`<label>${l}<input name="${k}" value="${esc(x[k])}"></label>`).join('')+(tab=='shop'||tab=='plan'?extras(x):'')+`<div class="row"><button value="ok">儲存</button><button value="no">取消</button>${i<0?'':'<button value="up">上移</button><button value="down">下移</button><button value="del">刪除</button>'}</div>`;
+ const x=i<0?(tab=='plan'?{day}:tab=='cost'?{day,rate:data.rate}:{}):data[tab][i];
+ $('form').innerHTML=Object.entries(fields[tab]).map(([k,l])=>`<label>${l}<input name="${k}" value="${esc(x[k])}"></label>`).join('')+(['shop','plan','cost'].includes(tab)?extras(x):'')+`<div class="row"><button value="ok">儲存</button><button value="no">取消</button>${i<0?'':'<button value="up">上移</button><button value="down">下移</button><button value="del">刪除</button>'}</div>`;
  const dl=$('dlg');dl.returnValue='';
  let img=x.img,my=x.my;
  const pickFile=(id,size,type,set)=>{if($(id))$(id).onchange=async e=>{const ok=$('form').querySelector('[value=ok]');ok.disabled=true;try{set(await shrink(e.target.files[0],size,type))}catch(err){alert('這張圖片讀不了')}ok.disabled=false}};
- pickFile('my',200,'image/png',v=>my=v);pickFile('img',900,'image/jpeg',v=>img=v);
+ pickFile('my',200,'image/png',v=>my=v);pickFile('img',tab=='cost'?1400:900,'image/jpeg',v=>img=v);
  dl.onclose=()=>{const r=dl.returnValue;
-  if(r=='ok'){const n={...x,...Object.fromEntries(new FormData($('form')))};if(tab=='shop'||tab=='plan')n.img=$('noimg')?.checked?'':img;
-  if(tab=='plan'){n.my=$('nomy')?.checked?'':my;n.wide=$('wide').checked;n.tape=$('tape').checked;n.st=[...$('form').querySelectorAll('[data-st]:checked')].map(c=>c.dataset.st)}i<0?data[tab].push(n):data[tab][i]=n}
+  if(r=='ok'){const n={...x,...Object.fromEntries(new FormData($('form')))};if(['shop','plan','cost'].includes(tab))n.img=$('noimg')?.checked?'':img;
+  if(tab=='plan'){n.my=$('nomy')?.checked?'':my;n.tape=$('tape').checked;n.st=[...$('form').querySelectorAll('[data-st]:checked')].map(c=>c.dataset.st)}i<0?data[tab].push(n):data[tab][i]=n}
   else if(r=='up'||r=='down'){const a=data[tab],step=r=='up'?-1:1;let j=i+step;while(a[j]&&tab=='plan'&&a[j].day!=a[i].day)j+=step;if(a[j])[a[i],a[j]]=[a[j],a[i]]}
   else if(r=='del'&&confirm('確定刪除？'))data[tab].splice(i,1);
   save();render()};
@@ -144,7 +171,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  else if(s.edit)return edit(+s.edit);else if('add'in s)return edit(-1);
  else if('trip'in s){const a=prompt('出發日（例 2030-04-01）',data.trip?.start||''),z=a&&prompt('回程日',data.trip?.end||'');
   if(a&&z&&at(a)<=at(z)){data.trip={start:a,end:z};save()}else if(a)alert('日期格式不對')}
- else if('rate'in s){const r=+prompt('1 日圓 = ? 台幣',data.rate);if(r>0){data.rate=r;save()}}
+ else if('rate'in s){const v=prompt('1 日圓 = ? 台幣（清空＝恢復自動）',data.rate);if(v===null)return;
+  if(v.trim()===''){data.manual=false;save();fetchRate()}else if(+v>0){data.rate=+v;data.manual=true;save()}}
  else if('export'in s){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='手帳備份.json';a.click();return}
  else if('import'in s)return $('file').click();
  render()});
